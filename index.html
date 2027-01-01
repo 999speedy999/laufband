@@ -26,11 +26,12 @@ summary{font-weight:700;padding:6px 0}
 @media(prefers-color-scheme:dark){#tbox{color:#ffd600}}
 .one{grid-template-columns:1fr}
 #pbox{color:var(--go)}
-#main{min-height:calc(100dvh - 24px);display:flex;flex-direction:column}
-#main>*{flex-shrink:0}
-#main .big button{min-height:90px}#main .pre button{min-height:70px}
+#main{display:flex;flex-direction:column}
+#main>*{flex:none}
+#main .big button{height:140px;min-height:0;padding:0}
+#main .pre button{height:90px;min-height:0}
 #top{margin:0}#top button{min-height:56px;font-size:15px;line-height:1.2}
-#settings{border-top:1px solid var(--line);margin-top:24px}
+#settings{border-top:1px solid var(--line);margin-top:90px}
 #abox{color:#a87c00}
 @media(prefers-color-scheme:dark){#abox{color:#ffd600}}
 </style>
@@ -59,7 +60,7 @@ summary{font-weight:700;padding:6px 0}
 <div id="steps"></div>
 <div class="row"><button id="add">Abschnitt hinzufügen</button></div>
 
-<p class="c">Version 1.1.2027 f</p>
+<p class="c">Version 1.1.2027 g</p>
 </section>
 
 <script>
