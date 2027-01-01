@@ -29,18 +29,22 @@ summary{font-weight:700;padding:6px 0}
 <body>
 <button id="con" class="acc">Laufband verbinden</button>
 <div class="two"><div><div id="speed">0,0</div>aktuell km/h</div><div id="tbox"><div id="target">0,0</div>Ziel km/h</div></div>
+<p class="c">Puls <b id="hr">–</b></p>
 <p class="c" id="prog" role="status"></p>
 <div class="row big"><button id="minus">−</button><button id="plus">+</button></div>
 <div class="row pre" id="presets"></div>
 <div class="row"><button id="pause">Pause</button><button id="stop" class="stop">Stopp</button></div>
-<div class="row"><button id="p0">Programm 1</button><button id="p1">Programm 2</button></div>
+<div class="row"><button id="p0">Programm Geschwindigkeit</button><button id="p1">Programm Frequenz</button></div>
 <div class="row"><button id="run" class="go">Programm starten</button></div>
+<div class="row"><button id="hrcon">Pulsmesser verbinden</button></div>
 
 <details><summary>Einstellungen</summary>
 <p>Geschwindigkeit der 5 Tasten (km/h)</p><div class="row" id="pin"></div>
 <p>Schneller werden: km/h pro Sekunde</p><input id="rampUp" type="number" step="0.1" min="0.1" max="1">
 <p>Langsamer werden: km/h pro Sekunde</p><input id="rampDown" type="number" step="0.1" min="0.1" max="1">
 <p>Schrittweite für + und − (km/h)</p><input id="inc" type="number" step="0.1" min="0.1" max="2">
+<p>Programm Frequenz: Not-Höchstpuls</p><input id="maxHr" type="number" step="1" min="80" max="200">
+<p>Programm Frequenz: Höchsttempo (km/h)</p><input id="maxV" type="number" step="0.5" min="2" max="12">
 <details><summary id="ptitle">Programm</summary>
 <div id="steps"></div>
 <div class="row"><button id="add">Abschnitt hinzufügen</button></div>
@@ -54,7 +58,9 @@ try{cfg={...cfg,...JSON.parse(localStorage.getItem('lb')||'{}')}}catch(e){}
 cfg.progs=cfg.progs||[cfg.steps||[{v:3,m:5},{v:5,m:10},{v:3,m:5}],[{v:4,m:10},{v:6,m:10}]];
 delete cfg.steps;
 cfg.rampUp=cfg.rampUp||cfg.ramp;cfg.rampDown=cfg.rampDown||cfg.ramp;
-const list=()=>cfg.progs[cfg.sel];
+cfg.hr=cfg.hr||[{hr:105,m:5},{hr:115,m:15},{hr:100,m:5}];
+cfg.maxHr=cfg.maxHr||140;cfg.maxV=cfg.maxV||6;
+const list=()=>cfg.sel?cfg.hr:cfg.progs[0];
 const save=()=>{try{localStorage.setItem('lb',JSON.stringify(cfg))}catch(e){}};
 
 let cp=null,device=null,queue=Promise.resolve(),lock=null;
@@ -149,10 +155,15 @@ $('plus').onclick=()=>{
 };
 $('minus').onclick=()=>{if(state==='running')setTarget(target-cfg.inc)};
 
-function step(i){program={i,left:list()[i].m*60};setTarget(list()[i].v)}
+function step(i){
+  program={i,left:list()[i].m*60};
+  if(!cfg.sel)setTarget(list()[i].v);
+  else if(i===0){setTarget(Math.min(3,cfg.maxV));since=0}
+}
 $('run').onclick=()=>{
   if(!cp)return say('Erst das Laufband verbinden');
   if(!list().length)return say('Das Programm hat noch keine Abschnitte');
+  if(cfg.sel&&!freshPulse())return say('Erst den Pulsmesser verbinden');
   step(0);go();
 };
 
@@ -169,6 +180,7 @@ setInterval(()=>{
     else{send(8,1);reset()}
   }else if(program&&state==='running'){
     program.left-=dt;
+    if(cfg.sel)control(dt);
     if(program.left<=0){
       if(program.i+1<list().length)step(program.i+1);
       else{program=null;state='stopping';say('Programm beendet')}
@@ -176,6 +188,48 @@ setInterval(()=>{
   }
   draw();
 },500);
+
+// ---- Pulsmesser (Bluetooth Heart Rate Service) ----
+let pulse=0,seen=0,since=0,strap=null,strapBusy=false;
+const freshPulse=()=>pulse>0&&Date.now()-seen<10000;
+async function pulseConnect(){
+  if(strapBusy||strap?.gatt.connected)return;
+  strapBusy=true;
+  try{
+    strap=strap||await navigator.bluetooth.requestDevice({filters:[{services:[0x180D]}]});
+    strap.ongattserverdisconnected=()=>{pulse=0;showPulse();setTimeout(pulseConnect,3000)};
+    const s=await (await strap.gatt.connect()).getPrimaryService(0x180D);
+    await watch(s,0x2A37,v=>{
+      const n=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);
+      if(n){pulse=n;seen=Date.now()}else pulse=0;
+      showPulse();
+    });
+    cfg.strap=strap.id;save();$('hrcon').textContent='Pulsmesser verbunden';
+  }catch(e){
+    $('hrcon').textContent='Pulsmesser verbinden';
+    if(strap)setTimeout(pulseConnect,5000);
+  }
+  strapBusy=false;
+}
+function showPulse(){
+  $('hr').textContent=(pulse||'–')+(program&&cfg.sel?' / Ziel '+list()[program.i].hr:'');
+  if(!pulse)$('hrcon').textContent='Pulsmesser verbinden';
+}
+$('hrcon').onclick=()=>{if(!strap?.gatt.connected)strap=null;pulseConnect()};
+navigator.bluetooth?.getDevices?.().then(l=>{strap=l.find(d=>d.id===cfg.strap)||null;if(strap)pulseConnect()});
+
+// Tempo langsam an den Zielpuls heranführen
+function control(dt){
+  since+=dt;
+  if(!freshPulse()){target=min;say('Kein Pulssignal, Band wird langsamer');return}
+  const diff=list()[program.i].hr-pulse;
+  if(pulse>cfg.maxHr){if(since>=5){since=0;target=clamp(target-0.5)}}
+  else if(since>=20){
+    since=0;
+    if(diff<0||diff>3)target=clamp(target+Math.max(-0.5,Math.min(0.3,diff*0.03)));
+  }
+  target=Math.min(target,Math.max(min,cfg.maxV));
+}
 
 function draw(){
   $('target').textContent=fmt(state==='stopped'?0:target);
@@ -198,12 +252,13 @@ function presets(){
   $('presets').replaceChildren(...cfg.presets.map((v,i)=>button(fmt(v),()=>{setTarget(cfg.presets[i]);go()})));
 }
 function steps(){
-  $('ptitle').textContent='Programm '+(cfg.sel+1)+' bearbeiten';
+  $('ptitle').textContent=(cfg.sel?'Programm Frequenz':'Programm Geschwindigkeit')+' bearbeiten';
   $('steps').replaceChildren(...list().map((s,i)=>{
     const row=document.createElement('div');row.className='row';
     const x=button('✕',()=>{if(program)return say('Erst das Programm stoppen');list().splice(i,1);save();steps()});
     x.style.flex='0 0 52px';x.setAttribute('aria-label','Abschnitt löschen');
-    row.append(field(s.v,'km/h',n=>s.v=n),'km/h',field(s.m,'Minuten',n=>s.m=n),'min',x);
+    const k=cfg.sel?'hr':'v',unit=cfg.sel?'Puls':'km/h';
+    row.append(field(s[k],unit,n=>s[k]=n),unit,field(s.m,'Minuten',n=>s.m=n),'min',x);
     return row;
   }));
 }
@@ -212,11 +267,15 @@ function choose(i){
   cfg.sel=i;save();steps();draw();
 }
 $('p0').onclick=()=>choose(0);$('p1').onclick=()=>choose(1);
-$('add').onclick=()=>{list().push({v:4,m:5});save();steps()};
+$('add').onclick=()=>{list().push(cfg.sel?{hr:110,m:5}:{v:4,m:5});save();steps()};
 $('pin').replaceChildren(...cfg.presets.map((v,i)=>field(v,'Taste '+(i+1),n=>{cfg.presets[i]=n;presets()})));
 for(const k of ['rampUp','rampDown','inc']){
   $(k).value=cfg[k];
   $(k).onchange=()=>{const n=parseFloat($(k).value);if(n>0)cfg[k]=Math.min(n,+$(k).max);$(k).value=cfg[k];save()};
+}
+for(const k of ['maxHr','maxV']){
+  $(k).value=cfg[k];
+  $(k).onchange=()=>{const n=parseFloat($(k).value);if(n>0)cfg[k]=Math.max(+$(k).min,Math.min(n,+$(k).max));$(k).value=cfg[k];save()};
 }
 presets();steps();draw();
 </script>
