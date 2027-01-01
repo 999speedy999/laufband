@@ -60,7 +60,7 @@ summary{font-weight:700;padding:6px 0}
 <div id="steps"></div>
 <div class="row"><button id="add">Abschnitt hinzufügen</button></div>
 
-<p class="c">Version 1.1.2027 g</p>
+<p class="c">Version 1.1.2027 h</p>
 </section>
 
 <script>
@@ -161,7 +161,7 @@ $('stop').onclick=()=>{
 };
 $('plus').onclick=()=>{
   if(state==='running')setTarget(target+cfg.inc);
-  else go(); // startet bzw. setzt nach Pause fort
+  else{if(state==='stopped')setTarget(1);go()} // startet mit 1 km/h, bzw. setzt nach Pause fort
 };
 $('minus').onclick=()=>{if(state==='running')setTarget(target-cfg.inc)};
 
