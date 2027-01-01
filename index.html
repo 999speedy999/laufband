@@ -26,12 +26,14 @@ summary{font-weight:700;padding:6px 0}
 @media(prefers-color-scheme:dark){#tbox{color:#ffd600}}
 .one{grid-template-columns:1fr}
 #pbox{color:var(--go)}
-#main{min-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+#main{height:calc(100dvh - 24px);min-height:500px;display:flex;flex-direction:column}
 #main>button,#main .row button{min-height:48px}
 #main .row{margin:4px 0}#main .c{margin:0}#main .two{margin:4px 0}
 #main .two div div{font-size:min(64px,7vh)}
-#main .big button{min-height:80px;font-size:min(96px,10vh)}
-#main .pre button{min-height:64px}
+#main .big button{min-height:0;height:100%;padding:0;font-size:min(96px,10vh)}
+#main .big{flex:1 1 0;min-height:60px}#main .pre{flex:.6 1 0;min-height:48px}
+#main .pre button{min-height:0;height:100%}
+#main>*{flex-shrink:0}#main>.big,#main>.pre{flex-shrink:1}
 #settings{border-top:1px solid var(--line);margin-top:24px}
 #abox{color:#a87c00}
 @media(prefers-color-scheme:dark){#abox{color:#ffd600}}
@@ -39,7 +41,7 @@ summary{font-weight:700;padding:6px 0}
 </head>
 <body>
 <div id="main">
-<button id="con" class="acc">Laufband verbinden</button>
+<div class="row"><button id="con" class="acc">Laufband verbinden</button><button id="hrcon">Pulsmesser verbinden</button></div>
 <div class="two"><div><div id="speed">0,0</div>aktuell km/h</div><div id="tbox"><div id="target">0,0</div>Ziel km/h</div></div>
 <div class="two one"><div id="pbox"><div id="hr">–</div>Puls</div></div>
 <div class="two"><div><div id="tsec">0:00</div>Abschnitt Rest</div><div id="abox"><div id="tall">0:00</div>Gesamt Rest</div></div>
@@ -48,7 +50,6 @@ summary{font-weight:700;padding:6px 0}
 <div class="row pre" id="presets"></div>
 <div class="row"><button id="pause">Pause</button><button id="stop" class="stop">Stopp</button></div>
 <div class="row"><button id="run" class="go">Programm starten</button></div>
-<div class="row"><button id="hrcon">Pulsmesser verbinden</button></div>
 
 </div>
 
@@ -62,7 +63,7 @@ summary{font-weight:700;padding:6px 0}
 <div id="steps"></div>
 <div class="row"><button id="add">Abschnitt hinzufügen</button></div>
 
-<p class="c">Version 1.1.2027 c</p>
+<p class="c">Version 1.1.2027 d</p>
 </section>
 
 <script>
