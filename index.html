@@ -10,7 +10,7 @@
 :root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14252e;--line:#c5d1d8;--go:#0b7a5c;--stop:#b3261e;--acc:#1557c0}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a20;--card:#19272f;--ink:#e8f0f3;--line:#34474f;--go:#14805f;--stop:#c4362d;--acc:#3f7fe0}}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:480px;min-height:100dvh;display:flex;flex-direction:column;padding:12px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+body{margin:0 auto;max-width:480px;padding:12px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
 button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 button{min-height:56px;font-weight:600}
 .row{display:flex;gap:8px;margin:6px 0}.row>*{flex:1;min-width:0}
@@ -26,13 +26,18 @@ summary{font-weight:700;padding:6px 0}
 @media(prefers-color-scheme:dark){#tbox{color:#ffd600}}
 .one{grid-template-columns:1fr}
 #pbox{color:var(--go)}
+#main{min-height:100dvh;display:flex;flex-direction:column}
+#settings{border-top:1px solid var(--line);margin-top:24px}
+#abox{color:#a87c00}
+@media(prefers-color-scheme:dark){#abox{color:#ffd600}}
 </style>
 </head>
 <body>
+<div id="main">
 <button id="con" class="acc">Laufband verbinden</button>
 <div class="two"><div><div id="speed">0,0</div>aktuell km/h</div><div id="tbox"><div id="target">0,0</div>Ziel km/h</div></div>
 <div class="two one"><div id="pbox"><div id="hr">–</div>Puls</div></div>
-<div class="two"><div><div id="tsec">0:00</div>Abschnitt Rest</div><div><div id="tall">0:00</div>Gesamt Rest</div></div>
+<div class="two"><div><div id="tsec">0:00</div>Abschnitt Rest</div><div id="abox"><div id="tall">0:00</div>Gesamt Rest</div></div>
 <p class="c" id="prog" role="status"></p>
 <div class="row big"><button id="minus">−</button><button id="plus">+</button></div>
 <div class="row pre" id="presets"></div>
@@ -40,16 +45,20 @@ summary{font-weight:700;padding:6px 0}
 <div class="row"><button id="run" class="go">Programm starten</button></div>
 <div class="row"><button id="hrcon">Pulsmesser verbinden</button></div>
 
-<details><summary>Einstellungen</summary>
+</div>
+
+<section id="settings">
+<h2>Einstellungen</h2>
 <p>Geschwindigkeit der 5 Tasten (km/h)</p><div class="row" id="pin"></div>
-<p>Schneller werden: km/h pro Sekunde</p><input id="rampUp" type="number" step="0.1" min="0.1" max="1">
-<p>Langsamer werden: km/h pro Sekunde</p><input id="rampDown" type="number" step="0.1" min="0.1" max="1">
+<p>Schneller werden (km/h)</p><input id="rampUp" type="number" step="0.1" min="0.1" max="1">
+<p>Langsamer werden (km/h)</p><input id="rampDown" type="number" step="0.1" min="0.1" max="1">
 <p>Schrittweite für + und − (km/h)</p><input id="inc" type="number" step="0.1" min="0.1" max="2">
 <p>Programm</p>
 <div id="steps"></div>
 <div class="row"><button id="add">Abschnitt hinzufügen</button></div>
 
-<p class="c">Version 1.1.2027</p>
+<p class="c">Version 1.1.2027 b</p>
+</section>
 
 <script>
 const $=id=>document.getElementById(id);
