@@ -26,7 +26,12 @@ summary{font-weight:700;padding:6px 0}
 @media(prefers-color-scheme:dark){#tbox{color:#ffd600}}
 .one{grid-template-columns:1fr}
 #pbox{color:var(--go)}
-#main{min-height:100dvh;display:flex;flex-direction:column}
+#main{min-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+#main>button,#main .row button{min-height:48px}
+#main .row{margin:4px 0}#main .c{margin:0}#main .two{margin:4px 0}
+#main .two div div{font-size:min(64px,7vh)}
+#main .big button{min-height:80px;font-size:min(96px,10vh)}
+#main .pre button{min-height:64px}
 #settings{border-top:1px solid var(--line);margin-top:24px}
 #abox{color:#a87c00}
 @media(prefers-color-scheme:dark){#abox{color:#ffd600}}
@@ -57,7 +62,7 @@ summary{font-weight:700;padding:6px 0}
 <div id="steps"></div>
 <div class="row"><button id="add">Abschnitt hinzufügen</button></div>
 
-<p class="c">Version 1.1.2027 b</p>
+<p class="c">Version 1.1.2027 c</p>
 </section>
 
 <script>
@@ -220,6 +225,7 @@ navigator.bluetooth?.getDevices?.().then(l=>{strap=l.find(d=>d.id===cfg.strap)||
 
 function draw(){
   $('target').textContent=fmt(state==='stopped'?0:target);
+  $('pause').textContent=state==='paused'?'Weiter':'Pause';
   const mmss=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
   const sec=program?program.left:0;
   const rest=program?list().slice(program.i+1).reduce((a,x)=>a+x.m*60,0):0;
